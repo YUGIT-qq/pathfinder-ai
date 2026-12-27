@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pathfinder AI — 求职助手应用演示 | Career Assistant App Demo</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#eef2f7;color:#26303b;font-size:14px}
+.app{display:flex;min-height:100vh}
+/* ============ SIDEBAR ============ */
+.side{width:232px;flex:0 0 232px;background:#14273f;color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand .logo{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3d7ab8,#2e9e6b);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:0 0 34px}
+.brand .name{font-size:15px;font-weight:700;line-height:1.2}
+.brand .name small{display:block;font-size:10px;color:#9fb6d0;font-weight:400;margin-top:2px;letter-spacing:.5px}
+.nav{padding:12px 10px;flex:1}
+.nav .cap{font-size:10px;color:#6f88a5;letter-spacing:1px;padding:6px 10px 8px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:8px;color:#bccfe2;text-decoration:none;font-size:13px;font-weight:500;margin-bottom:3px;cursor:pointer;transition:.15s}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.on{background:#3d7ab8;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.nav a .ico{width:18px;height:18px;flex:0 0 18px;opacity:.95}
+.side-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:10.5px;color:#7f97b2;line-height:1.5}
+.side-foot b{color:#bcd0e4}
+.badge-demo{display:inline-block;background:rgba(46,158,107,.25);color:#7fe0b0;border:1px solid rgba(127,224,176,.35);padding:2px 8px;border-radius:10px;font-size:9.5px;font-weight:700;letter-spacing:.5px;margin-top:6px}
+/* ============ MAIN ============ */
+.main{flex:1;min-width:0}
+.top{height:60px;background:#fff;border-bottom:1px solid #e2e9f1;display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:sticky;top:0;z-index:30}
+.top .ttl{font-size:16px;font-weight:700;color:#1a3557}
+.top .ttl small{font-size:11px;color:#8a96a3;font-weight:400;margin-left:8px}
+.top .tools{display:flex;align-items:center;gap:10px}
+.sw{display:flex;background:#eef3f8;border-radius:18px;padding:2px}
+.sw button{border:0;background:transparent;color:#6b7784;font-size:11px;font-weight:600;padding:5px 12px;border-radius:16px;cursor:pointer}
+.sw button.on{background:#1a3557;color:#fff}
+.content{padding:26px;max-width:1080px;margin:0 auto}
+.page{display:none;animation:fade .25s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ============ COMMON ============ */
+.card{background:#fff;border-radius:12px;padding:20px 22px;box-shadow:0 1px 4px rgba(20,40,70,.06);margin-bottom:16px;border:1px solid #eef2f7}
+.card h3{margin:0 0 4px;font-size:15px;color:#1a3557}
+.card h3 .en-sub{font-size:11px;color:#8a96a3;font-weight:400;margin-left:6px}
+.muted{color:#7b8794;font-size:12.5px}
+.sec-title{font-size:13px;font-weight:700;color:#2c4d70;margin:18px 0 9px;display:flex;align-items:center;gap:8px}
+.sec-title:before{content:"";width:4px;height:15px;background:#3d7ab8;border-radius:2px}
+.btn{background:#3d7ab8;color:#fff;border:0;padding:10px 18px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;transition:.15s}
+.btn:hover{background:#2f6397}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#eef3f8;color:#1a3557}
+.btn.ghost:hover{background:#e2ebf4}
+textarea,input[type=text],select{width:100%;border:1px solid #d8e2ec;border-radius:8px;padding:11px 12px;font-size:13px;font-family:inherit;background:#fff;color:#26303b}
+textarea{resize:vertical;line-height:1.55}
+textarea:focus,input:focus,select:focus{outline:none;border-color:#3d7ab8;box-shadow:0 0 0 3px rgba(61,122,184,.12)}
+label.fl{display:block;font-size:12px;font-weight:600;color:#4c5763;margin:12px 0 6px}
+.hint{font-size:11px;color:#95a1ae;margin-top:5px}
+.chip{display:inline-block;font-size:11px;padding:4px 10px;border-radius:14px;margin:3px 5px 3px 0;font-weight:600}
+.chip.must{background:#fdeaea;color:#b05252}
+.chip.nice{background:#eef3f8;color:#3d6a99}
+.chip.hit{background:#e3f4ec;color:#227a52}
+.chip.gap{background:#fbecec;color:#b05252}
+.chip.skill{background:#eaf1f8;color:#1a3557}
+.empty{color:#95a1ae;font-size:12px;padding:14px;text-align:center;background:#f8fafc;border-radius:8px;border:1px dashed #d8e2ec}
+.result-box{display:none}
+.result-box.on{display:block;animation:fade .3s ease}
+.note{background:#f4f7fa;border-left:3px solid #3d7ab8;padding:10px 13px;border-radius:0 6px 6px 0;font-size:12px;color:#4c5763;margin-top:10px}
+.note.warn{background:#fff8ec;border-left-color:#e0a536}
+/* ============ OVERVIEW ============ */
+.hero{background:linear-gradient(135deg,#1a3557,#2c4d70);color:#fff;border-radius:14px;padding:26px 28px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.05)}
+.hero h2{margin:0;font-size:23px}
+.hero p{margin:9px 0 0;font-size:13px;color:#dbe7f3;max-width:640px;line-height:1.6}
+.hero .tag{display:inline-block;margin-top:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:5px 12px;border-radius:18px;font-size:11.5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:820px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border-radius:11px;padding:16px;box-shadow:0 1px 4px rgba(20,40,70,.06);border:1px solid #eef2f7}
+.stat .n{font-size:26px;font-weight:800;color:#1a3557;line-height:1}
+.stat .l{font-size:11.5px;color:#7b8794;margin-top:6px}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:620px){.quick{grid-template-columns:1fr}}
+.qcard{background:#fff;border-radius:11px;padding:18px;border:1px solid #eef2f7;cursor:pointer;transition:.18s;box-shadow:0 1px 4px rgba(20,40,70,.06)}
+.qcard:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,40,70,.1);border-color:#cddbe9}
+.qcard .ic{width:38px;height:38px;border-radius:9px;background:#eaf1f8;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.qcard h4{margin:0 0 5px;font-size:14px;color:#1a3557}
+.qcard p{margin:0;font-size:12px;color:#6b7784;line-height:1.5}
+.qcard .go{color:#3d7ab8;font-size:11.5px;font-weight:600;margin-top:10px;display:inline-block}
+.flow{display:flex;gap:0;align-items:stretch;flex-wrap:wrap}
+.step{flex:1;min-width:150px;background:#f8fafc;border:1px solid #eef2f7;padding:14px;border-radius:9px;text-align:center}
+.step .num{width:26px;height:26px;border-radius:50%;background:#3d7ab8;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.step b{display:block;font-size:12.5px;color:#1a3557;margin-bottom:4px}
+.step span{font-size:11px;color:#7b8794}
+.arrow{display:flex;align-items:center;color:#b8c6d4;font-size:18px;padding:0 6px}
+/* ============ TWO-COL ============ */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+/* ============ RESULT LISTS ============ */
+.res-row{padding:11px 0;border-bottom:1px solid #eef2f7}
+.res-row:last-child{border-bottom:0}
+.res-row b{color:#1a3557;font-size:13px}
+.res-row .d{font-size:12px;color:#5a6673;margin-top:3px;line-height:1.55}
+.evidence{background:#f4f7fa;border-radius:6px;padding:8px 10px;margin-top:6px;font-size:11.5px;color:#5a6673;border-left:2px solid #2e9e6b}
+.score-ring{display:flex;align-items:center;gap:16px;margin:6px 0 14px}
+.score-num{font-size:38px;font-weight:800;color:#1a3557;line-height:1}
+.bar{height:10px;background:#eef3f8;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3d7ab8,#2e9e6b);width:0;transition:width .7s}
+/* ============ INTERVIEW ============ */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.seg button{border:1px solid #d8e2ec;background:#fff;color:#5a6673;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
+.seg button.on{background:#1a3557;color:#fff;border-color:#1a3557}
+.qa{background:#fff;border:1px solid #eef2f7;border-radius:10px;margin-bottom:10px;overflow:hidden}
+.qa .qh{padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.qa .qh .qt{font-size:13.5px;font-weight:600;color:#1a3557;flex:1}
+.qa .qh .qn{width:22px;height:22px;border-radius:50%;background:#eaf1f8;color:#3d7ab8;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 22px}
+.qa .qb{display:none;padding:0 16px 14px;font-size:12px;color:#5a6673;line-height:1.6}
+.qa.open .qb{display:block;animation:fade .2s}
+.star-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+@media(max-width:620px){.star-grid{grid-template-columns:repeat(2,1fr)}}
+.profile-box{background:#f7fafd;border:1px dashed #b9cfe3;border-radius:10px;padding:14px 16px;margin-top:12px}
+.profile-box .pb-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.profile-box .fake-tag{background:#fff4e2;color:#a9741b;border:1px solid #f0d49a;font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px}
+.profile-box .pb-body{display:none;margin-top:10px;font-size:12.5px;color:#4c5763;line-height:1.7}
+.profile-box.on .pb-body{display:block}
+.profile-box .pb-body b{color:#1a3557}
+.profile-box .pb-row{margin:3px 0}
+.q-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#3d6a99;background:#eef3f8;border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.qa-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.qa-count{font-size:12px;color:#7b8794}
+.star-grid div{background:#f4f7fa;border-radius:6px;padding:8px}
+.star-grid b{font-size:10.5px;color:#3d7ab8;display:block;margin-bottom:3px}
+.star-grid span{font-size:11px;color:#5a6673;line-height:1.45}
+/* ============ CONTENT STUDIO ============ */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.gallery{grid-template-columns:1fr}}
+.gallery figure{margin:0;background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:10px;text-align:center}
+.gallery img{width:100%;height:210px;object-fit:cover;border-radius:7px;background:#eef3f8}
+.gallery figcaption{font-size:11.5px;color:#5a6673;margin-top:8px;font-weight:600}
+.copy-tabs{display:flex;gap:6px;margin-bottom:10px}
+.copy-tabs button{border:1px solid #d8e2ec;background:#fff;padding:7px 13px;border-radius:7px;font-size:11.5px;font-weight:600;color:#5a6673;cursor:pointer}
+.copy-tabs button.on{background:#3d7ab8;color:#fff;border-color:#3d7ab8}
+.copy-view{display:none;white-space:pre-line;background:#f4f7fa;border-left:3px solid #3d7ab8;padding:14px 16px;border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.7;color:#3b4754}
+.copy-view.on{display:block}
+/* ============ LAUNCH STORY CAROUSEL ============ */
+.story-modal{position:fixed;inset:0;z-index:100;background:rgba(12,25,42,.74);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.story-modal.on{display:flex;animation:fade .25s}
+.story-box{position:relative;width:100%;max-width:442px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 64px rgba(10,25,45,.4)}
+.story-head{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;background:#1a3557;color:#fff}
+.story-head .st-brand{font-size:12px;font-weight:700;letter-spacing:.3px}
+.story-skip{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;padding:5px 14px;border-radius:16px;font-size:11.5px;font-weight:600;cursor:pointer}
+.story-skip:hover{background:rgba(255,255,255,.15)}
+.story-stage{position:relative;background:#eef3f8;overflow:hidden}
+.story-stage.missing-image{min-height:240px;display:grid;place-items:center;background:linear-gradient(135deg,#eaf0f7,#dce7f2)}
+.story-stage.missing-image:after{content:"PATHFINDER AI";font-size:clamp(24px,5vw,42px);font-weight:800;letter-spacing:.12em;color:#62758c;opacity:.75}
+.story-stage img{display:block;width:100%;height:300px;object-fit:cover;user-select:none}
+@media(max-width:520px){.story-stage img{height:240px}}
+.story-arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1a3557;font-size:20px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(10,25,45,.2)}
+.story-arrow.prev{left:12px}.story-arrow.next{right:12px}
+.story-arrow:hover{background:#fff}
+.story-body{padding:16px 20px 20px}
+.story-kicker{font-size:10.5px;font-weight:700;color:#3d7ab8;letter-spacing:.6px;text-transform:uppercase}
+.story-title{font-size:16px;font-weight:700;color:#1a3557;margin:5px 0 7px}
+.story-desc{font-size:12.5px;color:#5a6673;line-height:1.65;min-height:42px}
+.story-foot{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.story-dots{display:flex;gap:6px}
+.story-dots i{width:7px;height:7px;border-radius:50%;background:#cfdae6;cursor:pointer;transition:.2s}
+.story-dots i.on{width:20px;border-radius:5px;background:#3d7ab8}
+.story-cta{border:0;background:#1a3557;color:#fff;padding:8px 18px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer}
+.story-cta:hover{background:#25456b}
+.replay-btn{border:1px solid #1a3557;background:#fff;color:#1a3557;padding:9px 18px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;margin-top:4px}
+.replay-btn:hover{background:#eef3f8}
+/* ============ HONESTY ============ */
+.honest{background:#fff8ec;border:1px solid #f0d9a8;border-radius:10px;padding:14px 16px;font-size:12px;color:#7a6433;line-height:1.6}
+.honest b{color:#9a7520}
+/* hide English when zh, vice versa */
+body.lang-en .zh{display:none!important}
+body.lang-zh .en{display:none!important}
+</style></head>
+<body class="lang-zh">
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <div class="brand"><div class="logo">
+      <div class="mark">P</div>
+      <div class="name">Pathfinder AI<small>CAREER ASSISTANT</small></div>
+    </div></div>
+    <nav class="nav">
+      <div class="cap">WORKSPACE</div>
+      <a data-page="overview" class="on" onclick="go('overview')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span class="zh">总览</span><span class="en">Overview</span></a>
+      <a data-page="decoder" onclick="go('decoder')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <span class="zh">JD 解读</span><span class="en">JD Decoder</span></a>
+      <a data-page="tailor" onclick="go('tailor')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+        <span class="zh">简历定制</span><span class="en">CV Tailoring</span></a>
+      <a data-page="interview" onclick="go('interview')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 016 6c0 3-2 4-2 7H8c0-3-2-4-2-7a6 6 0 016-6z"/><path d="M9 21h6"/></svg>
+        <span class="zh">面试模拟</span><span class="en">Interview Sim</span></a>
+      <a data-page="content" onclick="go('content')">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span class="zh">内容工坊</span><span class="en">Content Studio</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="zh"><b>概念产品 · 应用演示</b><br>所有处理在浏览器本地完成<br>数据不上传、不存储</div>
+      <div class="en"><b>Concept product · App demo</b><br>All processing runs locally<br>No data uploaded or stored</div>
+      <span class="badge-demo">DEMO v1.1</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="top">
+      <div class="ttl" id="pageTitle"><span class="zh" id="ttlZh">总览</span><span class="en" id="ttlEn">Overview</span><small><span class="zh" id="subZh">Pathfinder AI · 产品演示</span><span class="en" id="subEn">Pathfinder AI · App demo</span></small></div>
+      <div class="tools">
+        <div class="sw"><button id="bzh" class="on" onclick="setLang('zh')">中文</button><button id="ben" onclick="setLang('en')">EN</button></div>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ============ PAGE: OVERVIEW ============ -->
+      <section class="page on" id="page-overview">
+        <div class="hero">
+          <div class="zh"><h2>把求职的模糊，变成清晰的下一步</h2>
+          <p>Pathfinder AI 是一个面向毕业生的求职助手：读懂岗位真正要什么，基于你的真实经历定制申请，陪你练好面试。这一版是可交互的应用演示——每个功能都能点、能跑。</p>
+          <span class="tag">统一主题：用 AI 改善求职与职业教育体验</span></div>
+          <div class="en"><h2>Turn job-search uncertainty into a clear next step</h2>
+          <p>Pathfinder AI is a career assistant for graduates: decode what roles really want, tailor applications from your real experience, and practise interviews. This is an interactive app demo — every feature is clickable and runs for real.</p>
+          <span class="tag">Unifying theme: Using AI to improve job-search &amp; vocational-education experiences</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n">4</div><div class="zh l">可运行功能模块</div><div class="en l">Working modules</div></div>
+          <div class="stat"><div class="n">12+</div><div class="zh l">内置能力词典条目</div><div class="en l">Built-in skill terms</div></div>
+          <div class="stat"><div class="n">3</div><div class="zh l">岗位面试题库</div><div class="en l">Interview tracks</div></div>
+          <div class="stat"><div class="n">100%</div><div class="zh l">本地处理 · 不上传</div><div class="en l">Local · no upload</div></div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><span class="zh">从这里开始</span><span class="en">Start here</span></div>
+          <div class="quick">
+            <div class="qcard" onclick="go('decoder')"><div class="ic">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d7ab8" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></div>
+              <div class="zh"><h4>读懂岗位描述</h4><p>粘贴一段 JD，提取真实要求、区分必备与加分、还原雇主的措辞。</p><span class="go">打开 JD 解读 →</span></div>
+              <div class="en"><h4>Decode a job description</h4><p>Paste a JD to extract real requirements, split must-haves from nice-to-haves, and surface employer language.</p><span class="go">Open JD Decoder →</span></div>
+            </div>
+            <div class="qcard" onclick="go('tailor')"><div class="ic">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d7ab8" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div>
+              <div class="zh"><h4>定制我的申请</h4><p>对照 JD 与你的真实经历，逐条给出有据可循的定制建议，缺口诚实标注。</p><span class="go">打开简历定制 →</span></div>
+              <div class="en"><h4>Tailor my application</h4><p>Match a JD against your real experience, give evidence-linked suggestions, and flag gaps honestly.</p><span class="go">Open CV Tailoring →</span></div>
+            </div>
+            <div class="qcard" onclick="go('interview')"><div class="ic">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d7ab8" stroke-width="2"><path d="M12 3a6 6 0 016 6c0 3-2 4-2 7H8c0-3-2-4-2-7a6 6 0 016-6z"/><path d="M9 21h6"/></svg></div>
+              <div class="zh"><h4>模拟面试练习</h4><p>9 个岗位方向，每次随机抽题、可换一批；也可载入虚构背景样板练习针对性作答，每题配 STAR 框架。</p><span class="go">打开面试模拟 →</span></div>
+              <div class="en"><h4>Practise interviews</h4><p>9 tracks, randomized questions with reshuffle; load a fictional profile for tailored practice. Each with a STAR framework.</p><span class="go">Open Interview Sim →</span></div>
+            </div>
+            <div class="qcard" onclick="go('content')"><div class="ic">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3d7ab8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+              <div class="zh"><h4>看看营销物料</h4><p>为产品做的发布内容：三张统一风格的配图与三个渠道的文案。</p><span class="go">打开内容工坊 →</span></div>
+              <div class="en"><h4>View marketing assets</h4><p>Launch content for the product: three consistent illustrations and copy for three channels.</p><span class="go">Open Content Studio →</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-title"><span class="zh">产品怎么工作</span><span class="en">How the product works</span></div>
+          <div class="flow">
+            <div class="step"><div class="num">1</div><div class="zh"><b>理解岗位</b><span>解码 JD，还原真实要求</span></div><div class="en"><b>Understand</b><span>Decode the JD, reveal real needs</span></div></div>
+            <div class="arrow">→</div>
+            <div class="step"><div class="num">2</div><div class="zh"><b>对齐经历</b><span>用真实经历回应要求</span></div><div class="en"><b>Align</b><span>Respond with real experience</span></div></div>
+            <div class="arrow">→</div>
+            <div class="step"><div class="num">3</div><div class="zh"><b>准备表达</b><span>面试练习与结构化反馈</span></div><div class="en"><b>Express</b><span>Practise with structured feedback</span></div></div>
+            <div class="arrow">→</div>
+            <div class="step"><div class="num">4</div><div class="zh"><b>守住诚实</b><span>不编造，缺口如实标注</span></div><div class="en"><b>Stay honest</b><span>Never fabricate; flag gaps</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: DECODER ============ -->
+      <section class="page" id="page-decoder">
+        <div class="card">
+          <div class="zh"><h3>JD 解读 <span class="en-sub">Job Description Decoder</span></h3><p class="muted">粘贴一段岗位描述，工具会提取它真正看重的能力，区分"必备"和"加分"，并还原雇主的措辞。</p></div>
+          <div class="en"><h3>JD Decoder</h3><p class="muted">Paste a job description. The tool extracts what it truly values, splits must-haves from nice-to-haves, and surfaces employer language.</p></div>
+          <label class="fl zh">岗位描述（JD）</label><label class="fl en">Job description (JD)</label>
+          <textarea id="jdInput" rows="7" placeholder="粘贴岗位描述，例如：我们寻找具备数据分析能力、熟悉 Excel 与 SQL、英语流利、有研究报告撰写经验的毕业生；有项目管理经验者优先……">我们正在寻找一名产品实习生。要求：具备数据分析能力，熟悉 Excel，有研究报告撰写经验，英语流利，良好的沟通协调能力。加分项：了解 AI / 大模型，有 Python 基础，有项目管理经验。</textarea>
+          <div class="hint zh">提示：内置能力词典会识别中英文常见技能词，句中含有"要求/必须/优先/加分"等词会影响分类。</div>
+          <div class="hint en">Note: a built-in skill dictionary recognises common CN/EN terms; words like "required / preferred / plus" affect classification.</div>
+          <div style="margin-top:14px"><button class="btn" onclick="runDecoder()"><span class="zh">开始解读 →</span><span class="en">Decode →</span></button></div>
+        </div>
+        <div class="card result-box" id="decoderResult">
+          <div class="sec-title"><span class="zh">解读结果</span><span class="en">Decoded result</span></div>
+          <div class="two">
+            <div>
+              <div class="zh"><b style="font-size:12px;color:#4c5763">必备要求</b></div><div class="en"><b style="font-size:12px;color:#4c5763">Must-haves</b></div>
+              <div id="mustList" style="margin-top:6px"></div>
+              <div class="zh" style="margin-top:14px"><b style="font-size:12px;color:#4c5763">加分项</b></div><div class="en" style="margin-top:14px"><b style="font-size:12px;color:#4c5763">Nice-to-haves</b></div>
+              <div id="niceList" style="margin-top:6px"></div>
+            </div>
+            <div>
+              <div class="zh"><b style="font-size:12px;color:#4c5763">雇主措辞片段</b></div><div class="en"><b style="font-size:12px;color:#4c5763">Employer language</b></div>
+              <div id="phraseList" style="margin-top:6px"></div>
+            </div>
+          </div>
+          <div class="note" id="decoderNote"></div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: TAILOR ============ -->
+      <section class="page" id="page-tailor">
+        <div class="two">
+          <div class="card">
+            <div class="zh"><h3>岗位要求（JD）</h3></div><div class="en"><h3>Job requirements (JD)</h3></div>
+            <textarea id="tJd" rows="6" placeholder="粘贴 JD 关键词或全文…">数据分析, Excel, SQL, 英语, 研究报告, 沟通协调, 项目管理, Python</textarea>
+          </div>
+          <div class="card">
+            <div class="zh"><h3>我的真实经历（每行一条）</h3></div><div class="en"><h3>My real experience (one per line)</h3></div>
+            <textarea id="tCv" rows="6" placeholder="每行写一条真实经历…">用 Excel 透视表整理并核对了 40 份档案记录
+撰写过研究报告并入选校内论坛
+用英语完成课程展示与沟通
+参与多次团队会议并做流程复盘</textarea>
+          </div>
+        </div>
+        <div class="card"><button class="btn" onclick="runTailor()"><span class="zh">生成定制建议 →</span><span class="en">Generate suggestions →</span></button>
+          <div class="hint zh">原则：每条建议都能对应回你输入的真实经历；没有证据的要求会被标为"缺口"，不替你编造。</div>
+          <div class="hint en">Principle: every suggestion links back to something you entered; requirements without evidence are flagged as gaps, never fabricated.</div>
+        </div>
+        <div class="card result-box" id="tailorResult">
+          <div class="sec-title"><span class="zh">匹配概览</span><span class="en">Match overview</span></div>
+          <div class="score-ring"><div class="score-num" id="tScore">0%</div>
+            <div style="flex:1"><div class="bar"><i id="tBar"></i></div><div class="muted" id="tScoreNote"></div></div></div>
+          <div class="sec-title"><span class="zh">有据可循的定制建议</span><span class="en">Evidence-linked suggestions</span></div>
+          <div id="tHits"></div>
+          <div class="sec-title"><span class="zh">缺口（需补充真实经历，勿编造）</span><span class="en">Gaps (add real experience; do not fabricate)</span></div>
+          <div id="tGaps"></div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: INTERVIEW ============ -->
+      <section class="page" id="page-interview">
+        <div class="card">
+          <div class="zh"><h3>面试模拟 <span class="en-sub">Interview Simulator</span></h3><p class="muted">选一个岗位方向，生成针对性问题。点开每题可看 STAR 回答框架与自检要点。</p></div>
+          <div class="en"><h3>Interview Simulator</h3><p class="muted">Pick a track to get targeted questions. Click any question to see a STAR framework and self-check points.</p></div>
+          <label class="fl zh">① 选择岗位方向</label><label class="fl en">① Choose a track</label>
+          <div class="seg" id="trackSeg">
+            <button data-track="product" class="on"><span class="zh">产品经理</span><span class="en">Product</span></button>
+            <button data-track="research"><span class="zh">研究/分析</span><span class="en">Research</span></button>
+            <button data-track="hr"><span class="zh">人力资源</span><span class="en">HR</span></button>
+            <button data-track="admin"><span class="zh">行政项目管理</span><span class="en">Admin / PM</span></button>
+            <button data-track="gov"><span class="zh">政府关系</span><span class="en">Gov Relations</span></button>
+            <button data-track="marketing"><span class="zh">市场品牌</span><span class="en">Marketing</span></button>
+            <button data-track="ops"><span class="zh">运营</span><span class="en">Operations</span></button>
+            <button data-track="consulting"><span class="zh">咨询</span><span class="en">Consulting</span></button>
+            <button data-track="mgmt"><span class="zh">管培生</span><span class="en">Trainee</span></button>
+          </div>
+
+          <label class="fl zh" for="interviewJD">② 目标岗位描述（可选）</label>
+          <label class="fl en" for="interviewJD">② Target job description (optional)</label>
+          <textarea id="interviewJD" rows="4" placeholder="粘贴目标岗位描述，可留空 / Paste the target job description here; leave blank if not needed"></textarea>
+          <div class="hint zh">可粘贴中文或英文 JD；留空时按原逻辑随机抽题。</div>
+          <div class="hint en">Paste a Chinese or English JD. Leave blank to use the original random selection.</div>
+
+          <label class="fl zh">③ 结合个人背景（可选）</label><label class="fl en">③ Tailor to a profile (optional)</label>
+          <div class="profile-box" id="profileBox">
+            <div class="pb-h">
+              <div><span class="zh" style="font-weight:600;color:#1a3557">载入一份候选人背景样板</span><span class="en" style="font-weight:600;color:#1a3557">Load a sample candidate profile</span></div>
+              <span class="fake-tag"><span class="zh">虚构示例 · 仅用于演示</span><span class="en">FICTIONAL · DEMO ONLY</span></span>
+            </div>
+            <div class="pb-body" id="profileBody"></div>
+            <div class="qa-tools">
+              <button class="btn ghost" onclick="toggleProfile()"><span class="zh" id="profileBtnZh">载入背景样板</span><span class="en" id="profileBtnEn">Load sample profile</span></button>
+              <span class="qa-count"><span class="zh">载入后，出题会优先贴合该背景</span><span class="en">Once loaded, questions are tilted to fit this profile</span></span>
+            </div>
+          </div>
+
+          <div class="qa-tools">
+            <button class="btn" onclick="runInterview()"><span class="zh">④ 生成面试问题 →</span><span class="en">④ Generate questions →</span></button>
+            <button class="btn ghost" onclick="rerollInterview()"><span class="zh">换一批题目 ↻</span><span class="en">Shuffle questions ↻</span></button>
+          </div>
+        </div>
+        <div id="qaList"></div>
+      </section>
+
+      <!-- ============ PAGE: CONTENT ============ -->
+      <section class="page" id="page-content">
+        <div class="card">
+          <div class="zh"><h3>内容工坊 <span class="en-sub">Content Studio</span></h3><p class="muted">Pathfinder AI 的发布故事：一段三页的视觉短片，讲清"简历定制如何改善求职策略"。首次进入时会自动播放，可左右翻看或跳过。</p></div>
+          <div class="en"><h3>Content Studio</h3><p class="muted">The launch story of Pathfinder AI: a three-slide visual short on "how CV tailoring improves job-search strategy". It plays automatically on first visit — swipe through or skip.</p></div>
+          <button class="replay-btn" id="replayStory"><span class="zh">▶ 重看发布故事</span><span class="en">▶ Replay launch story</span></button>
+        </div>
+        <div class="card">
+          <div class="sec-title"><span class="zh">渠道文案</span><span class="en">Channel copy</span></div>
+          <div class="copy-tabs" id="copyTabs">
+            <button data-copy="li" class="on">LinkedIn</button>
+            <button data-copy="ig">Instagram</button>
+          </div>
+          <div class="copy-view on" id="copy-li"></div>
+          <div class="copy-view" id="copy-ig"></div>
+        </div>
+      </section>
+
+      <!-- HONESTY FOOTER -->
+      <div class="honest" style="margin-top:18px">
+        <div class="zh"><b>关于诚实：</b>Pathfinder AI 是为作品集搭建的概念产品。本演示用纯前端规则（关键词匹配 + 内置词典）展示产品逻辑，不调用外部 AI 模型；所有文本只在你的浏览器里处理，不上传、不存储。文案、配图与代码均为余庚辰原创，未虚构任何经历或资历。</div>
+        <div class="en"><b>On honesty:</b> Pathfinder AI is a concept product built for this portfolio. This demo uses pure front-end rules (keyword matching + a built-in dictionary) to illustrate the product logic; it does not call an external AI model. All text is processed only in your browser — nothing is uploaded or stored. All copy, visuals and code are original work by Gengchen Yu; no experience or credentials were fabricated.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ LAUNCH STORY MODAL ============ -->
+<div class="story-modal" id="storyModal">
+  <div class="story-box">
+    <div class="story-head">
+      <span class="st-brand">Pathfinder AI · <span class="zh">发布故事</span><span class="en">Launch story</span></span>
+      <button class="story-skip" id="storySkip"><span class="zh">跳过</span><span class="en">Skip</span></button>
+    </div>
+    <div class="story-stage">
+      <img id="storyImg" alt="launch story visual">
+      <button class="story-arrow prev" id="storyPrev" aria-label="previous">‹</button>
+      <button class="story-arrow next" id="storyNext" aria-label="next">›</button>
+    </div>
+    <div class="story-body">
+      <div class="story-kicker" id="storyKicker"></div>
+      <div class="story-title" id="storyTitle"></div>
+      <div class="story-desc" id="storyDesc"></div>
+      <div class="story-foot">
+        <div class="story-dots" id="storyDots"></div>
+        <button class="story-cta" id="storyCta"><span id="storyCtaTxt">下一页</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* =================== IMAGE DATA =================== */
+var IMGS = {"1": "<图片数据占位：此处原为 base64 JPEG，交付运行时请以完整版该行为准>"};
+
+/* Escape user-provided text before inserting it into HTML. */
+function escapeHTML(value){
+  return String(value).replace(/[&<>\"']/g,function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+
+/* =================== LANGUAGE =================== */
+var LANG = 'zh';
+function cur(){ return LANG; }
+function setLang(l){
+  LANG = l;
+  document.body.className = 'lang-' + l;
+  document.documentElement.lang = (l==='zh')?'zh-CN':'en';
+  document.getElementById('bzh').className = (l==='zh')?'on':'';
+  document.getElementById('ben').className = (l==='en')?'on':'';
+  var jdInput=document.getElementById('interviewJD');
+  if(jdInput) jdInput.placeholder=(l==='zh'?'粘贴目标岗位描述，可留空':'Paste the target job description here; leave blank if not needed');
+  // re-render dynamic areas that hold language-dependent text
+  if(document.getElementById('decoderResult').classList.contains('on')) renderDecoder(langCache.decoder);
+  if(document.getElementById('tailorResult').classList.contains('on')) renderTailor(langCache.tailor);
+  if(document.getElementById('qaList').innerHTML.trim()) renderInterview(cur());
+  renderCopy();
+  if(storyShown && document.getElementById('storyModal').classList.contains('on')) renderStory();
+  try{ localStorage.setItem('pf_app_lang', l); }catch(e){}
+}
+try{ var _l = localStorage.getItem('pf_app_lang'); if(_l) { LANG=_l; document.body.className='lang-'+_l; document.documentElement.lang=(_l==='zh')?'zh-CN':'en'; document.getElementById('bzh').className=(_l==='zh')?'on':''; document.getElementById('ben').className=(_l==='en')?'on':''; } }catch(e){}
+var _jdInput=document.getElementById('interviewJD');
+if(_jdInput) _jdInput.placeholder=(LANG==='zh'?'粘贴目标岗位描述，可留空':'Paste the target job description here; leave blank if not needed');
+
+/* =================== NAVIGATION =================== */
+var TITLES = {
+  overview:{zh:'总览',en:'Overview',sub:{zh:'Pathfinder AI · 产品演示',en:'Pathfinder AI · App demo'}},
+  decoder:{zh:'JD 解读',en:'JD Decoder',sub:{zh:'读懂岗位真正要什么',en:'See what a role truly wants'}},
+  tailor:{zh:'简历定制',en:'CV Tailoring',sub:{zh:'用真实经历对齐岗位',en:'Align real experience to the role'}},
+  interview:{zh:'面试模拟',en:'Interview Sim',sub:{zh:'结构化练习与反馈',en:'Structured practice & feedback'}},
+  content:{zh:'内容工坊',en:'Content Studio',sub:{zh:'发布物料与配图',en:'Launch assets & visuals'}}
+};
+function go(page){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});
+  var el=document.getElementById('page-'+page); if(el) el.classList.add('on');
+  document.querySelectorAll('.nav a').forEach(function(a){a.classList.toggle('on', a.getAttribute('data-page')===page)});
+  var t=TITLES[page]||TITLES.overview;
+  document.getElementById('ttlZh').textContent = t.zh;
+  document.getElementById('ttlEn').textContent = t.en;
+  document.getElementById('subZh').textContent = t.sub.zh;
+  document.getElementById('subEn').textContent = t.sub.en;
+  window.scrollTo({top:0,behavior:'auto'});
+  if(page==='content' && !storyShown && typeof openStory==='function') setTimeout(openStory,120);
+}
+
+/* =================== SKILL DICTIONARY =================== */
+var SKILLS = [
+  {id:'data',   zh:'数据分析', en:'Data analysis',      w:['data analysis','数据分析','数据分析能力','data','数据']},
+  {id:'excel',  zh:'Excel',    en:'Excel',               w:['excel','透视表','pivot','spreadsheet']},
+  {id:'sql',    zh:'SQL',      en:'SQL',                 w:['sql','mysql','数据库查询','database']},
+  {id:'python', zh:'Python',   en:'Python',              w:['python']},
+  {id:'research',zh:'研究/调研',en:'Research',           w:['research','研究','调研','课题研究']},
+  {id:'report', zh:'报告撰写', en:'Report writing',      w:['report','报告','撰写','写作','writing']},
+  {id:'comm',   zh:'沟通协调', en:'Communication',       w:['communication','沟通','协调','stakeholder','利益相关','跨部门']},
+  {id:'english',zh:'英语',     en:'English',             w:['english','英语','雅思','ielts','fluent']},
+  {id:'pm',     zh:'项目管理', en:'Project management',  w:['project management','项目管理','项目统筹','project']},
+  {id:'ai',     zh:'AI / 大模型',en:'AI / LLM',          w:['ai','人工智能','machine learning','机器学习','rag','llm','大模型']},
+  {id:'team',   zh:'团队协作', en:'Teamwork',            w:['teamwork','团队','协作','team player','合作']},
+  {id:'detail', zh:'细致严谨', en:'Attention to detail', w:['detail','细致','严谨','准确','accuracy','核对']}
+];
+function label(s){ return s[LANG] || s.en; }
+function detectSkills(text){
+  var t=(text||'').toLowerCase(), found=[];
+  SKILLS.forEach(function(s){
+    var hit=s.w.some(function(w){ return t.indexOf(w.toLowerCase())>-1; });
+    if(hit) found.push(s);
+  });
+  return found;
+}
+
+/* =================== DECODER =================== */
+var langCache={decoder:null,tailor:null,track:'product'};
+function runDecoder(){
+  var text=document.getElementById('jdInput').value;
+  var found=detectSkills(text);
+  var must=[],nice=[];
+  var niceWords=['优先','加分','了解','熟悉者','plus','nice to have','preferred','a plus','bonus'];
+  var mustWords=['要求','必须','必需','至少','熟练','精通','required','must','essential'];
+  found.forEach(function(s){
+    // look at context around each skill mention
+    var low=text.toLowerCase();
+    var ctx='';
+    for(var i=0;i<s.w.length;i++){
+      var p=low.indexOf(s.w[i].toLowerCase());
+      if(p>-1){ ctx=low.substring(Math.max(0,p-14),p+s.w[i].length+14); break; }
+    }
+    var isNice=niceWords.some(function(w){return ctx.indexOf(w)>-1});
+    var isMust=mustWords.some(function(w){return ctx.indexOf(w)>-1});
+    (isNice && !isMust ? nice : must).push(s);
+  });
+  langCache.decoder={must:must,nice:nice,text:text};
+  renderDecoder(LANG);
+  document.getElementById('decoderResult').classList.add('on');
+}
+function renderDecoder(l){
+  var d=langCache.decoder; if(!d) return;
+  function chips(arr,cls){
+    if(!arr.length) return '<div class="empty">'+(l==='zh'?'未识别到':'None detected')+'</div>';
+    return arr.map(function(s){return '<span class="chip '+cls+'">'+(s[l]||s.en)+'</span>'}).join('');
+  }
+  document.getElementById('mustList').innerHTML=chips(d.must,'must');
+  document.getElementById('niceList').innerHTML=chips(d.nice,'nice');
+  // employer language: sentences containing skill words
+  var parts=d.text.split(/[。；;\n.!?]+/).map(function(x){return x.trim()}).filter(function(x){return x.length>5});
+  var phrases=parts.filter(function(p){
+    var low=p.toLowerCase();
+    return SKILLS.some(function(s){return s.w.some(function(w){return low.indexOf(w.toLowerCase())>-1})});
+  }).slice(0,5);
+  document.getElementById('phraseList').innerHTML = phrases.length
+    ? phrases.map(function(p){return '<div class="res-row"><div class="d">“'+escapeHTML(p)+'”</div></div>'}).join('')
+    : '<div class="empty">'+(l==='zh'?'未提取到明显措辞':'No clear phrases extracted')+'</div>';
+  var note=document.getElementById('decoderNote');
+  note.className='note';
+  if(l==='zh') note.innerHTML='<b>说明：</b>这是基于内置词典与关键词上下文的本地分析，用于展示产品逻辑。真实产品中会由 LLM 做语义级解读——本演示刻意保留规则可检查，便于你看清"它凭什么这么判断"。共识别 '+d.must.length+' 项必备、'+d.nice.length+' 项加分。';
+  else note.innerHTML='<b>Note:</b> This is a local analysis using a built-in dictionary and keyword context, to illustrate the product logic. A production version would use an LLM for semantic decoding — this demo keeps the rules inspectable so you can see "why it judged this way". Detected '+d.must.length+' must-haves and '+d.nice.length+' nice-to-haves.';
+}
+
+/* =================== TAILOR =================== */
+function runTailor(){
+  var jd=document.getElementById('tJd').value;
+  var lines=document.getElementById('tCv').value.split(/\n+/).map(function(x){return x.trim()}).filter(function(x){return x.length>2});
+  var req=detectSkills(jd);
+  var hits=[],gaps=[];
+  req.forEach(function(s){
+    var matched=lines.filter(function(ln){
+      var low=ln.toLowerCase();
+      return s.w.some(function(w){return low.indexOf(w.toLowerCase())>-1});
+    });
+    if(matched.length) hits.push({s:s,evidence:matched[0]});
+    else gaps.push(s);
+  });
+  var pct=req.length?Math.round(hits.length/req.length*100):0;
+  langCache.tailor={hits:hits,gaps:gaps,pct:pct,total:req.length};
+  renderTailor(LANG);
+  document.getElementById('tailorResult').classList.add('on');
+}
+function renderTailor(l){
+  var d=langCache.tailor; if(!d) return;
+  document.getElementById('tScore').textContent=d.pct+'%';
+  var bar=document.getElementById('tBar'); bar.style.width='0'; setTimeout(function(){bar.style.width=d.pct+'%'},60);
+  document.getElementById('tScoreNote').textContent = l==='zh'
+    ? '在识别出的 '+d.total+' 项岗位要求中，有 '+d.hits.length+' 项能在你的真实经历里找到对应。'
+    : 'Of '+d.total+' detected requirements, '+d.hits.length+' map to something in your real experience.';
+  document.getElementById('tHits').innerHTML = d.hits.length ? d.hits.map(function(h){
+    var s=label(h.s);
+    var sug = l==='zh'
+      ? '把这条经历放到简历靠前位置，并在描述里点出"'+s+'"这个词，让匹配一眼可见。'
+      : 'Move this line up in your CV and name "'+s+'" explicitly in the wording so the match is visible at a glance.';
+    return '<div class="res-row"><b>'+s+'</b><div class="d">'+sug+'</div>'
+      +'<div class="evidence">'+(l==='zh'?'你的原文：':'Your line: ')+' “'+escapeHTML(h.evidence)+'”</div></div>';
+  }).join('') : '<div class="empty">'+(l==='zh'?'暂无有据可循的匹配':'No evidence-linked matches yet')+'</div>';
+  document.getElementById('tGaps').innerHTML = d.gaps.length ? d.gaps.map(function(s){
+    return '<div class="res-row"><span class="chip gap">'+(s[l]||s.en)+'</span><span class="d" style="display:inline;margin-left:8px">'+
+      (l==='zh'?'你还没提供对应经历——如确有相关经验请补充，否则如实留白，勿编造。':'No matching experience provided — add it if truly relevant, otherwise leave honest blank space; do not fabricate.')+'</span></div>';
+  }).join('') : '<div class="empty">'+(l==='zh'?'没有明显缺口':'No obvious gaps')+'</div>';
+}
+
+/* =================== INTERVIEW =================== */
+
+var PROFILE = {
+  zh:{name:'林岚（虚构）', edu:'信息管理与信息系统 · 本科', exp:'某科技公司运营实习：负责项目排期、跨部门协作与数据整理；主导过一次内部流程优化，用表格工具跟踪进度并输出复盘报告。', skills:'Excel 数据透视、基础 SQL、PPT、英语 CET-6', targets:'对产品、运营、行政项目管理方向均有兴趣', focusLabel:{project:'项目推进',data:'数据分析',comm:'跨部门协作',client:'需求对接',learn:'快速学习'}},
+  en:{name:'Lan Lin (fictional)', edu:'Information Management & Information Systems, BSc', exp:'Operations intern at a tech firm: handled project scheduling, cross-team coordination and data consolidation; led a process-optimisation effort, tracking progress in spreadsheets and writing a review report.', skills:'Excel pivot tables, basic SQL, PPT, CET-6 English', targets:'Interested in product, operations and admin/PM roles', focusLabel:{project:'Project delivery',data:'Data analysis',comm:'Cross-team coordination',client:'Requirement handling',learn:'Fast learning'}},
+  focus:['project','data','comm'],
+  loaded:false
+};
+var interviewState = { pool:[], shown:{}, jdMatches:{} };
+
+var BANK = {
+  product:{
+    zh:[
+      {q:"请做自我介绍，重点讲和岗位相关的经历。",s:["面对面试官，时间有限","一分钟里要讲出匹配点","按教育—经历—技能组织，只挑最相关的内容","让面试官迅速抓住你的优势"],focus:""},
+      {q:"你怎么判断一个功能该不该做？",s:["有需求提出，但资源有限","要用用户价值、数据和成本三维评估","列出判断依据并与团队对齐","上线后验证假设，避免盲目开发"],focus:"data"},
+      {q:"讲一次你和同事意见不一致的经历。",s:["方案方向上出现分歧","既要尊重对方又要推动结论","先理解对方顾虑，再用事实和数据沟通","最终定了方案，关系也维护好了"],focus:"comm"},
+      {q:"如果数据和用户反馈矛盾，你怎么办？",s:["数据显示功能效果好，但用户抱怨多","先判断数据口径是否覆盖真实体验","结合定性访谈与定量数据综合判断","调整方案，兼顾指标与体验"],focus:"data"},
+      {q:"为什么想做产品经理？",s:["要从自身经历出发找方向","喜欢在约束下解决问题、协调多方","梳理过往经历中与产品相关的部分","把动机落到具体能力和经历上"],focus:""},
+      {q:"讲一个你从零到一推进的项目。",s:["目标模糊、资源有限","要把想法变成可执行的计划","拆解任务、排优先级、逐步验证","项目落地，并沉淀出可复用的方法"],focus:"project"},
+      {q:"需求临时变更、工期又不够，怎么办？",s:["临期变更打乱了计划","既要保核心目标又要控制成本","和相关方重新对齐范围，砍掉低价值项","按时交付核心功能，并记录这次变更"],focus:"project"},
+      {q:"你会怎么给需求排优先级？",s:["需求多、资源少","需要一套可解释的排序标准","用影响面、紧迫度和成本建立评分","输出清晰的优先级清单并与团队确认"],focus:"data"},
+      {q:"你会怎么做竞品分析？",s:["市场上同类产品很多","要找到真正有参考价值的点","选关键维度对比，并结合用户评价","形成结论并转化为具体的产品建议"],focus:"data"},
+      {q:"上线后你怎么衡量一个功能是否成功？",s:["光看上线不够，要判断效果","先定义可衡量的指标","设定核心指标与观察周期","用数据复盘，决定下一步迭代方向"],focus:"data"},
+    ],
+    en:[
+      {q:"Introduce yourself, focusing on what's relevant to this role.",s:["Limited time with the interviewer","Need to highlight fit within a minute","Structured as education—experience—skills, only the most relevant","Made the interviewer grasp my strengths quickly"],focus:""},
+      {q:"How do you decide whether to build a feature?",s:["A request came in with limited resources","Assessed priority on user value, data and cost","Listed the criteria and aligned with the team","Shipped and validated the hypothesis, avoiding wasted effort"],focus:"data"},
+      {q:"Tell me about a time you disagreed with a teammate.",s:["We disagreed on the direction of a solution","Needed to respect them while driving a conclusion","First understood their concerns, then communicated with facts","We settled on a plan and preserved the relationship"],focus:"comm"},
+      {q:"What if data and user feedback conflict?",s:["Data looked good but users complained","Checked whether the metric captured real experience","Combined qualitative interviews with quantitative data","Adjusted the plan to serve both metrics and experience"],focus:"data"},
+      {q:"Why do you want to be a product manager?",s:["Needed to find a direction from my own experience","I enjoy solving problems and coordinating people under constraints","Reviewed the product-related parts of my past work","Grounded my motivation in concrete skills and experience"],focus:""},
+      {q:"Tell me about a project you drove from zero to one.",s:["The goal was vague and resources were tight","Turned an idea into an executable plan","Broke down tasks, set priorities, validated step by step","Delivered the project and distilled a reusable method"],focus:"project"},
+      {q:"Requirements change last minute and time is short — what now?",s:["A late change disrupted the plan","Had to protect the core goal while controlling cost","Realigned scope with stakeholders and cut low-value items","Delivered the core on time and documented the change"],focus:"project"},
+      {q:"How do you prioritise requirements?",s:["Many requests, few resources","Needed an explainable ranking method","Scored by impact, urgency and cost","Produced a clear priority list and confirmed it with the team"],focus:"data"},
+      {q:"How would you do a competitor analysis?",s:["Many similar products on the market","Needed to find genuinely useful references","Compared key dimensions and factored in user reviews","Turned findings into concrete product recommendations"],focus:"data"},
+      {q:"After launch, how do you measure whether a feature succeeded?",s:["Launch alone is not enough — need to judge impact","Defined measurable indicators first","Set core metrics and an observation window","Reviewed the data and decided the next iteration"],focus:"data"},
+    ],
+  },
+  research:{
+    zh:[
+      {q:"描述一次你独立完成的调研。",s:["要搞清楚某个群体的真实处境","负责从设计到执行的信息采集","走访访谈、逐份录入、按主题归类","形成有依据的结论并写成报告"],focus:"project"},
+      {q:"你如何保证结论不是主观臆断？",s:["一手资料杂乱，容易带着预设看问题","需要让结论能被原始记录支撑","反复回到原始数据核对、交叉验证","最终结论可追溯、经得起追问"],focus:"data"},
+      {q:"遇到受访者不愿配合怎么办？",s:["对方有顾虑，担心隐私","要在合规和信任下推进","说明知情同意与用途，调整沟通方式","获得配合，且全程保护了个人信息"],focus:"comm"},
+      {q:"请做自我介绍，并说说为什么适合研究分析岗。",s:["面试官想判断是否匹配","要把研究方法类经历放在前面","按背景—方法—成果的顺序讲","突出可迁移的研究能力"],focus:""},
+      {q:"为什么想做研究/分析类工作？",s:["我喜欢把复杂问题拆开看","享受从数据里找到别人没看到的规律","回顾了自己做过的信息整理与归纳工作","把兴趣落到具体的研究方法上"],focus:""},
+      {q:"讲一次你用数据支撑结论的经历。",s:["有一堆零散的数据","要从中得出可靠结论","清洗、分类、交叉核对后提炼要点","结论有数据支撑，能被团队采信"],focus:"data"},
+      {q:"如果你的报告被质疑不严谨，你怎么处理？",s:["对方指出了方法上的漏洞","既要虚心也要澄清边界","回到数据和口径逐条核对、补充说明","修正后更严谨，也赢得了信任"],focus:"comm"},
+      {q:"定量和定性方法你会怎么结合？",s:["两种数据各有局限","想让结论更立体","用定性找原因、定量验证范围","两类证据互相印证，结论更可信"],focus:"data"},
+      {q:"做调研时你怎么设计抽样？",s:["不可能访问所有人","样本要能代表目标群体","明确总体与分层，按场景选取对象","样本结构合理，结论更有说服力"],focus:"data"},
+      {q:"数据有缺失时你怎么处理？",s:["信息不全会影响判断","不能凭空补齐","标注缺失、分析原因、做敏感性检验","如实呈现局限，结论依然稳健"],focus:"data"},
+    ],
+    en:[
+      {q:"Describe a piece of research you led end to end.",s:["Needed to understand a group's real situation","Owned everything from design to data collection","Conducted interviews, logged each record, coded by theme","Produced evidence-based conclusions in a report"],focus:"project"},
+      {q:"How do you keep conclusions from being subjective?",s:["Messy primary data invites bias","Conclusions had to be supported by records","Returned repeatedly to source data, cross-checked","Final findings were traceable and stood up to scrutiny"],focus:"data"},
+      {q:"What if an interviewee is reluctant?",s:["They had concerns about privacy","Needed to proceed with trust and compliance","Explained consent and purpose, adjusted my approach","Gained cooperation while protecting personal data"],focus:"comm"},
+      {q:"Introduce yourself and why you fit a research/analysis role.",s:["The interviewer wants to judge fit","Put research-method experience first","Structured as background—method—outcome","Highlighted transferable research skills"],focus:""},
+      {q:"Why do you want to work in research/analysis?",s:["I like breaking complex problems apart","I enjoy finding patterns others miss in data","Reviewed my past information synthesis work","Grounded the interest in concrete research methods"],focus:""},
+      {q:"Tell me about a time you backed a conclusion with data.",s:["Had a pile of scattered data","Needed a reliable conclusion","Cleaned, categorised and cross-checked, then distilled","The conclusion was data-backed and trusted by the team"],focus:"data"},
+      {q:"If your report is challenged as sloppy, what do you do?",s:["Someone pointed out a methodological gap","Needed humility but also to clarify boundaries","Went back to data and definitions point by point","Revised it more rigorously and earned trust"],focus:"comm"},
+      {q:"How would you combine quantitative and qualitative methods?",s:["Each data type has limits","Wanted a more complete picture","Used qualitative for reasons, quantitative for scale","The two evidenced each other, making conclusions stronger"],focus:"data"},
+      {q:"How do you design sampling in a study?",s:["You can't reach everyone","The sample should represent the group","Defined the population and strata, selected by scenario","The sample was sound and the findings persuasive"],focus:"data"},
+      {q:"How do you handle missing data?",s:["Incomplete information affects judgement","Must not invent values","Flagged gaps, analysed causes, ran sensitivity checks","Presented limitations honestly; conclusions held"],focus:"data"},
+    ],
+  },
+  hr:{
+    zh:[
+      {q:"你怎么理解人力资源顾问这个岗位？",s:["岗位连接企业与候选人","需要快速理解需求并判断人岗匹配","从需求研判、访寻到沟通推进","核心是提升匹配效率、兼顾双方体验"],focus:""},
+      {q:"面对大量重复的记录工作，你怎么保证准确？",s:["要在短时间内处理很多条目","任何错漏都可能影响后续判断","建立分类规范、逐条核对、做台账","全程无错漏，效率也稳定"],focus:"data"},
+      {q:"如果候选人临时爽约，你怎么办？",s:["面试安排被打乱，客户也要交代","既要安抚客户又要争取候选人","快速问明原因，协调改期或备选","把影响降到最低，并复盘预防"],focus:"comm"},
+      {q:"请做自我介绍，并说明为什么想做人力资源。",s:["要让对方看到我的匹配点","把与人沟通、协调相关的经历前置","按背景—经历—能力的顺序讲","强调服务意识与执行力"],focus:""},
+      {q:"你为什么选择人力资源方向？",s:["我喜欢和人打交道","也关注组织如何选人育人","梳理了过往协调多方、跟进流程的经历","把兴趣落到具体岗位能力上"],focus:""},
+      {q:"讲一次你协调多方的经历。",s:["几方诉求不一致","需要推进又不激化矛盾","逐一沟通、明确共同目标、安排节点","各方达成一致，事情按期推进"],focus:"comm"},
+      {q:"用人部门的需求很模糊，你怎么办？",s:["对方自己也说不清要什么样的人","需要把模糊需求具体化","用追问和典型场景澄清标准","形成清晰的岗位画像并得到确认"],focus:"client"},
+      {q:"你会怎么判断人岗匹配？",s:["不能只看简历关键词","要看能力与岗位真实要求的对应","拆解岗位要求，逐条核对应聘者证据","给出有依据的匹配判断"],focus:"data"},
+      {q:"你怎么做候选人的主动访寻？",s:["被动等待效果有限","要主动触达合适的人","明确目标画像、选渠道、定制沟通话术","触达有效率提升，约面转化更好"],focus:"comm"},
+      {q:"你会怎么设计一个面试问题？",s:["问题要能分辨能力高低","避免得到套路化答案","围绕岗位关键能力设计情境题","问题能真实反映候选人的水平"],focus:"project"},
+    ],
+    en:[
+      {q:"How do you understand the HR consultant role?",s:["The role connects employers and candidates","Requires quickly understanding needs and judging fit","From requirement analysis to sourcing and communication","Core is improving match efficiency while caring for both sides"],focus:""},
+      {q:"How do you stay accurate under repetitive record work?",s:["Many entries to process in limited time","Any error could affect downstream decisions","Built a classification rule, checked line by line, kept a ledger","Zero errors with steady efficiency"],focus:"data"},
+      {q:"What if a candidate cancels last minute?",s:["The schedule broke and the client needed an update","Had to reassure the client and win back the candidate","Asked why, coordinated a new slot or alternatives","Minimised impact and reviewed prevention"],focus:"comm"},
+      {q:"Introduce yourself and why you want to work in HR.",s:["Needed to show fit","Put communication and coordination experience first","Structured as background—experience—skills","Emphasised service mindset and execution"],focus:""},
+      {q:"Why did you choose HR as a direction?",s:["I enjoy working with people","I'm also interested in how organisations hire and develop","Reviewed my experience coordinating parties and following processes","Grounded the interest in concrete role skills"],focus:""},
+      {q:"Tell me about a time you coordinated multiple parties.",s:["Different sides had conflicting needs","Needed to move forward without escalating","Talked to each, aligned on a shared goal, set milestones","Reached agreement and moved things forward on time"],focus:"comm"},
+      {q:"What if a hiring manager's requirements are vague?",s:["They couldn't describe the ideal candidate","Needed to make the vague concrete","Used probing questions and typical scenarios to clarify","Produced a clear role profile and got it confirmed"],focus:"client"},
+      {q:"How do you judge candidate–role fit?",s:["Not just resume keywords","Need real correspondence between ability and requirements","Broke down the role and checked evidence item by item","Gave an evidence-based fit assessment"],focus:"data"},
+      {q:"How do you proactively source candidates?",s:["Waiting passively is ineffective","Need to reach the right people actively","Defined the target profile, picked channels, tailored outreach","Improved reach and interview conversion"],focus:"comm"},
+      {q:"How would you design an interview question?",s:["It must distinguish stronger from weaker candidates","Avoid canned answers","Designed situational questions around key role abilities","The questions revealed genuine capability"],focus:"project"},
+    ],
+  },
+  admin:{
+    zh:[
+      {q:"请做自我介绍，突出你的项目协调能力。",s:["面试官要看我能否统筹事务","把协调多方的经历放前面","按背景—协调经验—工具技能组织","让对方看到我能把事推进下去"],focus:""},
+      {q:"为什么想做行政/项目管理方向？",s:["我喜欢把杂乱的事情理顺","享受让流程跑起来、按时交付","回顾了自己做计划和跟进的经历","把兴趣落到具体岗位能力上"],focus:""},
+      {q:"同时有好几项任务要推进，你怎么安排？",s:["任务多、截止时间不同","要分清轻重缓急","列出清单、评估紧急度、排进日程","都按期完成，没有遗漏"],focus:"project"},
+      {q:"资源被几个项目争抢，你怎么协调？",s:["资源有限、需求冲突","要兼顾整体目标","摸清各项目优先级，和各方协商排期","资源用在了最关键的地方"],focus:"comm"},
+      {q:"讲一次你跨部门协作的经历。",s:["目标一致但节奏不同","需要对齐信息和分工","主动同步、明确接口、跟进节点","协作顺畅，任务按期完成"],focus:"comm"},
+      {q:"领导临时加了个紧急任务，你怎么办？",s:["原计划被打乱","要接住新任务又不耽误旧的","评估影响、调整优先级、必要时沟通取舍","两件事都被妥善处理"],focus:"project"},
+      {q:"你怎么保证项目按时交付？",s:["过程中容易失控","要有跟踪机制","拆里程碑、定期复盘、提前预警风险","按期交付，过程可追溯"],focus:"project"},
+      {q:"你会怎么做进度跟踪？",s:["口头问容易漏","需要可视化","用表格或工具记录状态和节点","进度透明，问题早发现"],focus:"data"},
+      {q:"多方需求不同，你怎么对接？",s:["各方站在自己角度","要避免来回扯皮","明确共同目标、记录结论、及时同步","减少反复沟通，推进更高效"],focus:"client"},
+      {q:"行政流程有优化空间时你会怎么做？",s:["流程老旧、效率低","要先找准痛点","梳理现状、找出堵点、提出简化方案","流程更顺，效率提升"],focus:"project"},
+    ],
+    en:[
+      {q:"Introduce yourself, highlighting your project coordination skills.",s:["The interviewer wants to see if I can organise work","Put multi-party coordination experience first","Structured as background—coordination—tools","Showed I can drive things to completion"],focus:""},
+      {q:"Why do you want to work in admin / project management?",s:["I like turning messy work into order","I enjoy getting processes running and delivering on time","Reviewed my planning and follow-up experience","Grounded the interest in concrete role skills"],focus:""},
+      {q:"How do you handle several tasks at once?",s:["Many tasks, different deadlines","Need to sort by priority","Listed tasks, assessed urgency, scheduled accordingly","Completed all on time with nothing missed"],focus:"project"},
+      {q:"Resources are contested by several projects — how do you coordinate?",s:["Limited resources, conflicting needs","Needed to serve the overall goal","Mapped priorities, negotiated schedules with parties","Resources went where they mattered most"],focus:"comm"},
+      {q:"Tell me about a cross-department collaboration.",s:["Same goal but different paces","Needed to align information and roles","Proactively synced, clarified interfaces, followed milestones","Collaboration went smoothly and finished on time"],focus:"comm"},
+      {q:"Your manager adds an urgent task last minute — what now?",s:["The original plan was disrupted","Take on the new task without dropping the old","Assessed impact, reprioritised, negotiated trade-offs if needed","Both handled properly"],focus:"project"},
+      {q:"How do you ensure on-time delivery?",s:["Things can drift during execution","Need a tracking mechanism","Set milestones, reviewed regularly, flagged risks early","Delivered on time with a traceable process"],focus:"project"},
+      {q:"How would you track progress?",s:["Verbal check-ins miss things","Need visibility","Recorded status and milestones in a sheet or tool","Progress was transparent; issues surfaced early"],focus:"data"},
+      {q:"Different stakeholders want different things — how do you liaise?",s:["Everyone has their own angle","Avoid back-and-forth friction","Aligned on a shared goal, recorded decisions, synced promptly","Less repeated communication, faster progress"],focus:"client"},
+      {q:"If an admin process could be improved, what would you do?",s:["The process is outdated and slow","Need to find the real pain point","Mapped the status quo, found bottlenecks, proposed a simpler flow","The process improved and efficiency rose"],focus:"project"},
+    ],
+  },
+  gov:{
+    zh:[
+      {q:"请做自我介绍，并说说你对政府关系岗位的理解。",s:["面试官想看我是否理解这个岗位","要把沟通与材料能力讲清楚","按背景—沟通经验—文字能力组织","说明我愿意长期深耕"],focus:""},
+      {q:"为什么想做政府关系方向？",s:["我关注政策如何影响组织","也擅长严谨的沟通与写作","梳理了自己做材料和协调的经历","把兴趣落到岗位要求上"],focus:""},
+      {q:"讲一次你准备重要材料或报告的经历。",s:["时间紧、要求高","要准确且有逻辑","明确受众和要点、反复核对数据和措辞","材料通过，得到认可"],focus:"project"},
+      {q:"讲一次你协调多方利益的经验。",s:["各方诉求不同","要找到共同点推进","倾听各方、梳理分歧、提出折中方案","达成共识，关系也维护好"],focus:"comm"},
+      {q:"政策发生变化时你会怎么应对？",s:["变化带来不确定性","要及时理解并传达","第一时间研读文件、评估影响、同步相关方","团队快速响应，降低风险"],focus:"data"},
+      {q:"沟通陷入僵局时你怎么办？",s:["双方各执一词","需要破局而不是硬碰","回到共同目标，寻找可交换的条件","僵局打开，问题得到推进"],focus:"comm"},
+      {q:"你觉得做好政府关系需要哪些能力？",s:["这个岗位综合能力要求高","不能只靠单一技能","归纳为理解政策、沟通协调、文字表达和长期耐心","说明自己正在积累这些能力"],focus:""},
+      {q:"你会怎么维护公共关系？",s:["关系需要长期经营","不是临时抱佛脚","定期沟通、真诚透明、记录关键往来","信任逐步建立，合作更顺畅"],focus:"client"},
+      {q:"你如何解读一份政策文件？",s:["文件往往篇幅长、术语多","要抓重点又不误读","先读总则和要点，再结合背景逐条理解","提炼出对组织相关的条款"],focus:"data"},
+      {q:"讲一次你组织会议或活动的经历。",s:["环节多、容易出纰漏","要做好统筹","列清单、分工、彩排、现场预案","活动顺利，参与者反馈良好"],focus:"project"},
+    ],
+    en:[
+      {q:"Introduce yourself and share your understanding of a government relations role.",s:["The interviewer wants to see if I understand the role","Explain my communication and writing abilities","Structured as background—communication—writing","Showed willingness to grow long-term"],focus:""},
+      {q:"Why do you want to work in government relations?",s:["I'm interested in how policy affects organisations","I'm also good at rigorous communication and writing","Reviewed my experience with documents and coordination","Grounded the interest in the role's requirements"],focus:""},
+      {q:"Tell me about a time you prepared an important document or report.",s:["Tight deadline, high standards","Needed accuracy and logic","Identified audience and key points, checked data and wording repeatedly","The document passed and was well received"],focus:"project"},
+      {q:"Tell me about a time you coordinated conflicting interests.",s:["Different parties wanted different things","Needed common ground to move forward","Listened, mapped differences, proposed a compromise","Reached consensus and preserved relationships"],focus:"comm"},
+      {q:"How do you respond when a policy changes?",s:["Change brings uncertainty","Need to understand and communicate quickly","Read the document, assessed impact, synced stakeholders","The team responded fast and reduced risk"],focus:"data"},
+      {q:"What do you do when communication hits a deadlock?",s:["Both sides were stuck","Needed a breakthrough, not confrontation","Returned to shared goals and looked for trade-offs","Broke the deadlock and moved things forward"],focus:"comm"},
+      {q:"What capabilities does a good government relations professional need?",s:["The role demands a broad skill set","Not just one skill","Summarised policy understanding, communication, writing and patience","Noted I am building these capabilities"],focus:""},
+      {q:"How would you maintain public relationships?",s:["Relationships need long-term care","Not something to do only when needed","Regular, sincere and transparent communication; kept records","Trust grew and cooperation improved"],focus:"client"},
+      {q:"How do you interpret a policy document?",s:["Documents are long and full of jargon","Need to grasp essentials without misreading","Read the general principles, then each clause in context","Extracted clauses relevant to the organisation"],focus:"data"},
+      {q:"Tell me about a time you organised a meeting or event.",s:["Many moving parts, easy to slip","Needed thorough coordination","Made a checklist, assigned roles, rehearsed, prepared contingencies","The event went smoothly with good feedback"],focus:"project"},
+    ],
+  },
+  marketing:{
+    zh:[
+      {q:"请做自我介绍，突出和市场品牌相关的经历。",s:["面试官想看营销敏感度","把内容、活动或数据相关经历前置","按背景—相关经历—技能组织","体现对品牌和用户的理解"],focus:""},
+      {q:"为什么想做市场/品牌方向？",s:["我喜欢琢磨用户为什么买单","也享受把一个想法传播出去","梳理了做内容和观察用户的经历","把兴趣落到岗位能力上"],focus:""},
+      {q:"讲一次你从零做内容或活动的经历。",s:["从没做过，要自己摸索","明确目标和受众再动手","策划、执行、复盘一步步来","内容落地，取得了预期效果"],focus:"project"},
+      {q:"效果数据不理想时你怎么看？",s:["数字低于预期","不能凭感觉判断","拆解渠道、内容、时间找原因","定位问题后调整，效果回升"],focus:"data"},
+      {q:"和同事在创意上有分歧怎么办？",s:["审美和思路不同","要兼顾创意和效果","回到目标和数据，各自陈述依据","选出更优方案，关系也没受影响"],focus:"comm"},
+      {q:"预算很有限，怎么把事做出来？",s:["钱少但目标不低","要用巧劲","聚焦核心渠道、借势资源、小步测试","用有限预算达成了目标"],focus:"project"},
+      {q:"你怎么理解品牌调性？",s:["品牌需要一致的表达","不是一句口号那么简单","从用户、场景、竞品理解定位","提炼出清晰、可执行的调性"],focus:""},
+      {q:"怎么衡量一次营销活动的效果？",s:["不能只看曝光","要看完整链路","设定曝光、互动、转化等指标","用数据复盘，指导下次投放"],focus:"data"},
+      {q:"你会怎么做用户画像？",s:["不能凭空想象用户","要有真实依据","结合调研和数据归纳特征与痛点","画像清晰，能指导内容和投放"],focus:"data"},
+      {q:"讲一次你借热点或场景做传播的经历。",s:["机会窗口短","要快速判断适配度","评估相关性、快速产出、选对渠道","传播效果不错，也避开了风险"],focus:"client"},
+    ],
+    en:[
+      {q:"Introduce yourself, highlighting marketing/brand-related experience.",s:["The interviewer wants marketing sense","Put content, events or data experience first","Structured as background—experience—skills","Showed understanding of brand and users"],focus:""},
+      {q:"Why do you want to work in marketing/brand?",s:["I like exploring why people buy","I enjoy spreading an idea","Reviewed my content work and user observation","Grounded the interest in role skills"],focus:""},
+      {q:"Tell me about a piece of content or an event you built from scratch.",s:["No prior experience, had to figure it out","Defined the goal and audience first","Planned, executed and reviewed step by step","It launched and delivered the expected result"],focus:"project"},
+      {q:"How do you read poor performance data?",s:["Numbers were below target","Can't judge by gut feeling","Broke down channel, content and timing","Found the issue, adjusted, and results improved"],focus:"data"},
+      {q:"How do you handle creative disagreements with colleagues?",s:["Different tastes and approaches","Need to balance creativity and impact","Returned to goals and data, each stating evidence","Chose the stronger option without hurting the relationship"],focus:"comm"},
+      {q:"How do you deliver with a very limited budget?",s:["Little money, high goals","Need to work smart","Focused on core channels, leveraged resources, tested small","Hit the goal on a tight budget"],focus:"project"},
+      {q:"How do you understand brand tone?",s:["A brand needs consistent expression","More than a slogan","Understood positioning via users, scenarios and competitors","Distilled a clear, actionable tone"],focus:""},
+      {q:"How do you measure a campaign's effect?",s:["Not just impressions","Need the full funnel","Set metrics for reach, engagement and conversion","Reviewed with data to guide the next campaign"],focus:"data"},
+      {q:"How would you build a user persona?",s:["Can't imagine users out of thin air","Need real evidence","Combined research and data to summarise traits and pain points","A clear persona that guided content and targeting"],focus:"data"},
+      {q:"Tell me about a time you leveraged a trend or moment for reach.",s:["The window was short","Needed to judge fit quickly","Assessed relevance, produced fast, picked the right channel","Good reach while avoiding risk"],focus:"client"},
+    ],
+  },
+  ops:{
+    zh:[
+      {q:"请做自我介绍，说说你和产品运营相关的经历。",s:["面试官要看运营意识","把数据、用户或活动经历放前面","按背景—经历—技能组织","体现对增长和用户的敏感"],focus:""},
+      {q:"为什么想做运营方向？",s:["我喜欢盯数据看变化","也愿意贴近用户解决问题","梳理了自己做活动和跟进的经历","把兴趣落到岗位能力上"],focus:""},
+      {q:"讲一次你做拉新或促活经历。",s:["目标是要增长","需要找到有效抓手","分析用户、设计活动、跟进转化","数据有提升，方法可复用"],focus:"data"},
+      {q:"数据突然下滑，你怎么排查？",s:["趋势异常，原因不明","要缩小范围找变量","按渠道、人群、时间拆解对比","定位主要原因并采取措施"],focus:"data"},
+      {q:"讲一次你协调资源推动事情的经过。",s:["资源不完全归我管","要说服相关方配合","说明共同收益、明确分工、持续跟进","事情推动下去，达到目标"],focus:"comm"},
+      {q:"遇到用户投诉你怎么处理？",s:["用户情绪不好","要先稳住再解决","倾听、核实、给出方案、及时反馈","问题闭环，用户情绪缓和"],focus:"client"},
+      {q:"你会怎么做用户分层？",s:["用户差异大","一刀切效率低","按行为和价值分群，针对性运营","资源用在最值得的用户上"],focus:"data"},
+      {q:"怎么设计一个运营活动？",s:["活动要有目标","不能为了热闹而做","明确目标、机制、节奏和风险","活动达成目标且体验顺畅"],focus:"project"},
+      {q:"你会怎么定运营指标？",s:["指标要能指导动作","不能只看虚荣数字","围绕目标选北极星指标和辅助指标","指标可落地、能复盘"],focus:"data"},
+      {q:"讲一次你优化流程的经历。",s:["原流程绕、效率低","要找到真正卡点","梳理步骤、删减冗余、试运行","效率提升，错误减少"],focus:"project"},
+    ],
+    en:[
+      {q:"Introduce yourself and talk about your operations-related experience.",s:["The interviewer wants operations awareness","Put data, user or event experience first","Structured as background—experience—skills","Showed sensitivity to growth and users"],focus:""},
+      {q:"Why do you want to work in operations?",s:["I like watching numbers move","I'm willing to get close to users and solve problems","Reviewed my event and follow-up experience","Grounded the interest in role skills"],focus:""},
+      {q:"Tell me about a user acquisition or activation effort you ran.",s:["The goal was growth","Needed an effective lever","Analysed users, designed the campaign, tracked conversion","Metrics improved and the method was reusable"],focus:"data"},
+      {q:"Metrics suddenly dropped — how do you investigate?",s:["Abnormal trend, unclear cause","Narrow down the variables","Broke down by channel, cohort and time","Found the main cause and acted on it"],focus:"data"},
+      {q:"Tell me about a time you coordinated resources to move things forward.",s:["Resources weren't fully under my control","Needed to win cooperation","Explained shared benefits, set roles, followed up","Moved things forward and hit the goal"],focus:"comm"},
+      {q:"How do you handle a user complaint?",s:["The user was upset","Calm first, then resolve","Listened, verified, proposed a fix, followed back","Closed the loop and eased the user's feelings"],focus:"client"},
+      {q:"How would you segment users?",s:["Users differ widely","One-size-fits-all is inefficient","Grouped by behaviour and value, operated differently","Resources went to the users who mattered most"],focus:"data"},
+      {q:"How do you design an operations campaign?",s:["It needs a goal","Not just for show","Defined goal, mechanics, cadence and risks","Hit the goal with a smooth experience"],focus:"project"},
+      {q:"How would you set operations metrics?",s:["Metrics must guide action","Not vanity numbers","Chose a north-star metric plus supporting ones around the goal","Metrics were actionable and reviewable"],focus:"data"},
+      {q:"Tell me about a process you optimised.",s:["The old process was roundabout","Needed to find the real bottleneck","Mapped steps, cut redundancy, piloted","Efficiency rose and errors fell"],focus:"project"},
+    ],
+  },
+  consulting:{
+    zh:[
+      {q:"请做自我介绍，突出结构化思维的经历。",s:["面试官看重分析能力","把拆解问题、做报告的经历前置","按背景—分析经历—工具组织","体现逻辑和表达"],focus:""},
+      {q:"为什么想做咨询方向？",s:["我喜欢解决陌生问题","享受快速学习一个行业","梳理了自己做研究和分析的经历","把兴趣落到岗位能力上"],focus:""},
+      {q:"讲一次你结构化解决复杂问题的经历。",s:["问题大而无从下手","需要拆成可处理的子问题","界定问题、拆解、分析、给建议","问题被解决，思路清晰"],focus:"data"},
+      {q:"客户质疑你的结论，你怎么办？",s:["对方不认可我的判断","既要专业又要开放","回到数据和逻辑，逐条说明依据","客户被说服，或共同修正结论"],focus:"client"},
+      {q:"信息不全时你怎么分析？",s:["资料有限、时间紧","不能瞎猜","列出已知和假设、抓关键变量、做敏感性分析","给出有边界的可靠判断"],focus:"data"},
+      {q:"高压截止时间下你怎么保证质量？",s:["时间短、要求高","要分轻重","先搭框架、抓核心结论、再打磨细节","按时交付，质量达标"],focus:"project"},
+      {q:"你会怎么拆解一个商业问题？",s:["问题笼统","要层层分解","用流程或框架拆成几个关键驱动因素","结构清晰，便于逐项分析"],focus:"project"},
+      {q:"做客户访谈有什么技巧？",s:["客户不一定说实话","要问出真实诉求","先建立信任、用开放问题、追问具体场景","获得真实信息，发现关键问题"],focus:"comm"},
+      {q:"你怎么呈现一份分析报告？",s:["内容多、时间少","要让对方快速抓重点","结论先行、图表支撑、逻辑分层","对方听懂并采纳了建议"],focus:"comm"},
+      {q:"怎么估算一个市场的规模？",s:["没有现成数据","要合理推算","明确口径，用自下而上或类比法估算","给出量级和假设，结论可信"],focus:"data"},
+    ],
+    en:[
+      {q:"Introduce yourself, highlighting structured-thinking experience.",s:["The interviewer values analytical ability","Put problem-decomposition and reporting experience first","Structured as background—analysis—tools","Showed logic and communication"],focus:""},
+      {q:"Why do you want to work in consulting?",s:["I like solving unfamiliar problems","I enjoy learning an industry fast","Reviewed my research and analysis experience","Grounded the interest in role skills"],focus:""},
+      {q:"Tell me about a time you solved a complex problem structurally.",s:["The problem was huge and vague","Need to break it into manageable parts","Defined, decomposed, analysed, recommended","Solved it with a clear line of reasoning"],focus:"data"},
+      {q:"A client challenges your conclusion — what do you do?",s:["They didn't accept my judgement","Needed professionalism and openness","Returned to data and logic, explained evidence point by point","Persuaded them, or revised together"],focus:"client"},
+      {q:"How do you analyse with incomplete information?",s:["Limited data, tight time","Can't guess","Listed knowns and assumptions, focused on key variables, ran sensitivity","Gave a bounded but reliable judgement"],focus:"data"},
+      {q:"How do you keep quality under a tight deadline?",s:["Short time, high bar","Prioritise","Built a framework, nailed the core conclusion, then polished","Delivered on time with acceptable quality"],focus:"project"},
+      {q:"How would you break down a business problem?",s:["The question is vague","Need layered decomposition","Used a framework to split into key drivers","Clear structure for item-by-item analysis"],focus:"project"},
+      {q:"What techniques do you use in client interviews?",s:["Clients may not be candid","Need to draw out real needs","Built trust, used open questions, probed specific scenarios","Got genuine information and found key issues"],focus:"comm"},
+      {q:"How do you present an analysis report?",s:["Much content, little time","Make the main point land fast","Led with the conclusion, supported with charts, layered logic","The audience understood and adopted the recommendation"],focus:"comm"},
+      {q:"How would you estimate a market's size?",s:["No ready-made data","Need a reasonable estimate","Defined the scope, estimated bottom-up or by analogy","Gave an order of magnitude with assumptions"],focus:"data"},
+    ],
+  },
+  mgmt:{
+    zh:[
+      {q:"请做自我介绍，突出你的学习和适应能力。",s:["管培生看重潜力","要把快速学习的经历讲出来","按背景—经历—能力组织","体现成长性和稳定性"],focus:""},
+      {q:"为什么投管培生项目？",s:["我想全面了解业务","也愿意从一线做起","梳理了自己主动承担和轮岗式经历","把动机和长期发展结合"],focus:""},
+      {q:"讲一次你快速学会新东西的经历。",s:["时间紧、没基础","要高效上手","找资料、抓重点、边做边问","很快能独立处理，效果不错"],focus:"learn"},
+      {q:"轮岗中遇到不熟悉的业务怎么办？",s:["陌生领域、压力不小","不能退缩","主动学习、请教同事、从小任务做起","逐步上手，胜任岗位"],focus:"project"},
+      {q:"讲一次你作为团队一员配合他人的经历。",s:["不是我主导","也要有贡献","主动承担、及时沟通、补位","团队顺利完成任务"],focus:"comm"},
+      {q:"和背景差异很大的人合作，你怎么相处？",s:["思路和习惯不同","要尊重差异","多倾听、找共同目标、明确分工","合作顺畅，也学到了新视角"],focus:"comm"},
+      {q:"你怎么理解管培生这个岗位？",s:["这不是普通岗位","强调轮岗和成长","说明需要在多岗位历练、理解全局","表达愿意踏实打基础"],focus:""},
+      {q:"入职后你怎么快速熟悉业务？",s:["信息多、节奏快","要有方法","读资料、跟流程、主动请教、做笔记","较快建立业务理解"],focus:"data"},
+      {q:"你的职业规划是什么？",s:["面试官想看稳定性","不能太空泛","结合公司培养路径，说清阶段目标","规划务实，与岗位契合"],focus:"project"},
+      {q:"讲一次你主动承担额外任务的经历。",s:["不在职责范围内","但机会难得","判断价值、主动请缨、全力完成","获得成长，也得到认可"],focus:"project"},
+    ],
+    en:[
+      {q:"Introduce yourself, highlighting your learning and adaptability.",s:["Trainee programmes value potential","Bring out fast-learning experience","Structured as background—experience—abilities","Showed growth mindset and commitment"],focus:""},
+      {q:"Why are you applying for the trainee programme?",s:["I want to understand the business broadly","I'm willing to start from the front line","Reviewed proactive and rotational-style experiences","Linked motivation to long-term growth"],focus:""},
+      {q:"Tell me about a time you learned something new quickly.",s:["Tight timeline, no background","Need to get up to speed efficiently","Found resources, focused on essentials, learned by doing","Became independent quickly with good results"],focus:"learn"},
+      {q:"How do you handle an unfamiliar function during a rotation?",s:["New field, real pressure","Can't back away","Learned proactively, asked colleagues, started with small tasks","Got up to speed and became competent"],focus:"project"},
+      {q:"Tell me about a time you supported others as a team member.",s:["I wasn't leading","Still needed to contribute","Took initiative, communicated promptly, filled gaps","The team completed the task smoothly"],focus:"comm"},
+      {q:"How do you work with people from very different backgrounds?",s:["Different mindsets and habits","Need to respect differences","Listened, found common goals, clarified roles","Cooperated well and gained new perspectives"],focus:"comm"},
+      {q:"How do you understand a trainee role?",s:["It's not a normal position","Emphasises rotation and growth","Requires experiencing multiple functions and seeing the whole picture","Expressed willingness to build a solid foundation"],focus:""},
+      {q:"How would you quickly get familiar with the business after joining?",s:["Much information, fast pace","Need a method","Read materials, followed processes, asked proactively, took notes","Built understanding fairly quickly"],focus:"data"},
+      {q:"What is your career plan?",s:["The interviewer wants to see commitment","Avoid vague answers","Combined the company's training path with clear stage goals","A realistic plan that fits the role"],focus:"project"},
+      {q:"Tell me about a time you took on an extra task voluntarily.",s:["Outside my duties","But a valuable chance","Assessed the value, volunteered, delivered fully","Grew from it and earned recognition"],focus:"project"},
+    ],
+  },
+};
+
+/* 从 JD 提取中英文关键词：英文按词切分，中文结合领域词典与短语切分 */
+function extractJDKeywords(text){
+  var raw=(text||'').toLowerCase();
+  var stop=('the a an and or but if then than to of in on for with by from as is are be been being this that these those it its we you your our their they will can may must should have has had do does did not no at into about across within using use used including such 求职 岗位 职位 工作 相关 具备 熟悉 掌握 了解 优先 加分 要求 必须 需要 能够 可以 负责 参与 协助 以及 良好 优秀 较强 有一定 经验能力').split(/\s+/);
+  var blocked={}; stop.forEach(function(w){blocked[w]=true;});
+  var terms=[], seen={};
+  function add(w){
+    w=(w||'').trim().toLowerCase();
+    if(w.length<2 || blocked[w] || seen[w]) return;
+    seen[w]=true; terms.push(w);
+  }
+  /* 常见岗位、技能、职责词，补足中文无空格文本的分词能力 */
+  var vocab=('产品经理 产品设计 用户研究 需求分析 数据分析 数据挖掘 商业分析 市场营销 品牌管理 内容运营 用户运营 活动运营 项目管理 项目协调 团队管理 人力资源 招聘 培训 薪酬 绩效 行政管理 政府关系 公共关系 政策研究 行业研究 战略规划 咨询 客户沟通 跨部门协作 沟通协调 解决问题 逻辑思维 结构化思维 研究报告 报告撰写 文案写作 内容创作 社交媒体 Excel SQL Python JavaScript 编程 统计学 可视化 Tableau PowerBI Power BI PPT Word 英语 普通话 财务建模 风险管理 供应链 运营优化 流程优化 用户增长 用户留存 转化率 数据驱动 敏捷开发 产品路线图 原型设计 用户体验 UX UI A/B测试 项目交付 stakeholder management communication leadership research analysis analytics excel python sql marketing operations recruitment strategy consulting presentation project management product management data analysis user research business analysis content writing stakeholder coordination').toLowerCase().split(/\s+/);
+  vocab.forEach(function(w){ if(raw.indexOf(w)>=0) add(w); });
+  /* 英文关键词 */
+  (raw.match(/[a-z][a-z0-9+#.-]{1,}/g)||[]).forEach(function(w){
+    if(w.length>2) add(w.replace(/[.-]+$/,''));
+  });
+  /* 中文连续片段抽取 2–4 字短语，停用词过滤 */
+  var chunks=raw.match(/[\u4e00-\u9fa5]{2,}/g)||[];
+  chunks.forEach(function(chunk){
+    for(var n=4;n>=2;n--){
+      for(var j=0;j<=chunk.length-n;j++){
+        var part=chunk.slice(j,j+n);
+        if(!blocked[part]) add(part);
+      }
+    }
+  });
+  return terms;
+}
+function scoreJDQuestion(question, keywords){
+  var q=(question||'').toLowerCase(), score=0, hits=[];
+  keywords.forEach(function(w){
+    if(w.length>=2 && q.indexOf(w)>=0){
+      hits.push(w);
+      score+=Math.min(w.length,6);
+    }
+  });
+  return {score:score,hits:hits};
+}
+/* JD 命中优先；同分时保留虚构背景的 focus 倾向；未命中部分随机补足 */
+function drawInterview(){
+  var tr=langCache.track||'product';
+  var len=BANK[tr].zh.length;
+  var all=[]; for(var i=0;i<len;i++) all.push(i);
+  var shown=interviewState.shown[tr]||[];
+  var fresh=all.filter(function(i){return shown.indexOf(i)<0;});
+  var pool=fresh.length>=5?fresh:all.slice();
+  var jdText=document.getElementById('interviewJD') ? document.getElementById('interviewJD').value : '';
+  var keywords=extractJDKeywords(jdText);
+  var scored=pool.map(function(i){
+    var match=scoreJDQuestion(BANK[tr].zh[i].q+' '+BANK[tr].en[i].q,keywords);
+    return {i:i,score:match.score,hits:match.hits,
+      profile:PROFILE.loaded && PROFILE.focus.indexOf(BANK[tr].zh[i].focus)>=0};
+  });
+  var matched=scored.filter(function(x){return x.score>0;});
+  var unmatched=scored.filter(function(x){return x.score===0;});
+  matched.sort(function(a,b){
+    if(b.score!==a.score) return b.score-a.score;
+    if(a.profile!==b.profile) return a.profile?-1:1;
+    return Math.random()-.5;
+  });
+  shuffle(unmatched);
+  /* 命中题按相关度优先，余量从该方向剩余题目随机补齐 */
+  var picked=matched.slice(0,5).concat(unmatched).slice(0,5).map(function(x){return x.i;});
+  interviewState.pool=picked;
+  interviewState.jdMatches={};
+  picked.forEach(function(i){
+    var result=scoreJDQuestion(BANK[tr].zh[i].q+' '+BANK[tr].en[i].q,keywords);
+    if(result.score>0) interviewState.jdMatches[i]=result.hits;
+  });
+  var merged=picked.concat(shown);
+  interviewState.shown[tr]=merged.filter(function(v,i){return merged.indexOf(v)===i;}).slice(0,len);
+}
+function shuffle(a){ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+function runInterview(){ drawInterview(); renderInterview(cur()); document.getElementById('qaList').scrollIntoView({behavior:'smooth',block:'start'}); }
+function rerollInterview(){ drawInterview(); renderInterview(cur()); document.getElementById('qaList').scrollIntoView({behavior:'smooth',block:'start'}); }
+function renderInterview(l){
+  langCache.track=langCache.track||'product';
+  if(!interviewState.pool.length) drawInterview();
+  var tr=langCache.track, bank=BANK[tr][l], p=PROFILE[l];
+  var html=interviewState.pool.map(function(idx,k){
+    var item=bank[idx]; if(!item) return '';
+    var star=(l==='zh'?['情境','任务','行动','结果']:['Situation','Task','Action','Result']);
+    var sg=item.s.map(function(v,n){return '<div><b>'+star[n]+'</b><span>'+v+'</span></div>'}).join('');
+    var tag='';
+    if(interviewState.jdMatches && interviewState.jdMatches[idx] && interviewState.jdMatches[idx].length){
+      tag+='<span class="q-tag">'+(l==='zh'?'贴合 JD':'JD match')+'</span>';
+    }
+    if(PROFILE.loaded && item.focus && p.focusLabel[item.focus]){
+      tag+='<span class="q-tag">'+(l==='zh'?'结合背景：':'Profile: ')+p.focusLabel[item.focus]+'</span>';
+    }
+    return '<div class="qa" id="qa'+k+'"><div class="qh" onclick="toggleQA('+k+')">'
+      +'<span class="qt">'+(k+1)+'. '+item.q+tag+'</span><span class="qn">+</span></div>'
+      +'<div class="qb"><div class="star-grid">'+sg+'</div>'
+      +'<div class="note">'+(l==='zh'?'自检：结果部分尽量给出具体数字或事实；行动部分讲"我"做了什么，而不是"我们"。':'Self-check: make the Result concrete with numbers or facts; in Action say what "I" did, not "we".')+'</div>'
+      +'</div></div>';
+  }).join('');
+  document.getElementById('qaList').innerHTML=html;
+  renderProfile(l);
+}
+function toggleQA(i){ var el=document.getElementById('qa'+i); if(el) el.classList.toggle('open'); }
+function renderProfile(l){
+  var box=document.getElementById('profileBox'); if(!box) return;
+  box.classList.toggle('on',PROFILE.loaded);
+  var p=PROFILE[l]||PROFILE.en;
+  document.getElementById('profileBody').innerHTML=
+     '<div class="pb-row"><b>'+(l==='zh'?'姓名':'Name')+'：</b>'+p.name+'　<b>'+(l==='zh'?'学历':'Education')+'：</b>'+p.edu+'</div>'
+    +'<div class="pb-row"><b>'+(l==='zh'?'经历':'Experience')+'：</b>'+p.exp+'</div>'
+    +'<div class="pb-row"><b>'+(l==='zh'?'技能':'Skills')+'：</b>'+p.skills+'</div>'
+    +'<div class="pb-row"><b>'+(l==='zh'?'求职意向':'Interests')+'：</b>'+p.targets+'</div>';
+  document.getElementById('profileBtnZh').textContent=PROFILE.loaded?(l==='zh'?'移除背景':'Remove profile'):(l==='zh'?'载入背景样板':'Load sample profile');
+  document.getElementById('profileBtnEn').textContent=PROFILE.loaded?'Remove profile':'Load sample profile';
+}
+function toggleProfile(){
+  PROFILE.loaded=!PROFILE.loaded;
+  interviewState.shown={};
+  drawInterview();
+  renderInterview(cur());
+  document.getElementById('qaList').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('#trackSeg button').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('#trackSeg button').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on'); langCache.track=b.getAttribute('data-track');
+    interviewState.shown={}; drawInterview(); renderInterview(cur());
+  });
+});
+
+
+/* =================== CONTENT STUDIO — CHANNEL COPY =================== */
+var COPY = {
+  li:{zh:'毕业进入一个比你的简历更新更快的人才市场？\n\n你并不孤单。大多数毕业生的挣扎不是不够努力——而是缺乏方向。哪些岗位真正适合？这位雇主到底想要什么？\n\nPathfinder AI 把这种不确定变成计划：\n• 把你的优势匹配到真实岗位\n• 针对每个职位定制简历和求职信\n• 通过即时、建设性的反馈练习面试\n\n我们正在向一小批人开放早期体验。评论"PATH"加入。\n\n#CareerAI #GraduateJobs #FutureOfWork',
+      en:'Graduating into a job market that changes faster than your CV can keep up?\n\nYou are not alone. Most graduates don\'t struggle from a lack of effort — they struggle from a lack of direction.\n\nPathfinder AI turns that uncertainty into a plan:\n• Map your strengths to real roles\n• Tailor every CV and cover letter to the job\n• Practise interviews with instant, constructive feedback\n\nComment "PATH" for early access.\n\n#CareerAI #GraduateJobs #FutureOfWork'},
+  ig:{zh:'同一个岗位投十份一样的简历，为什么总是没回音？因为雇主想看的，和你写的，常常对不上。\n\nPathfinder AI 做三件事，让简历真正对齐岗位：\n· 读 JD——自动分清哪些要求是硬性的，哪些只是加分项\n· 改简历——逐条比对你的真实经历，指出有证据支撑的匹配，也如实标出缺口\n· 练面试——按岗位生成问题，用 STAR 框架把经历讲清楚\n\n它帮你用雇主的语言表达自己，但不替你编造任何一段经历。\n\n#求职工具 #AI求职 #简历优化',
+      en:'Why do ten identical applications to the same role get no replies? Because what employers look for and what you write often don\'t line up.\n\nPathfinder AI does three things to align your CV with a role:\n· Read the JD — automatically separate must-haves from nice-to-haves\n· Tailor the CV — map your real experience line by line, flagging evidence-backed matches and honest gaps\n· Practise interviews — generate role-specific questions and structure answers with STAR\n\nIt helps you speak an employer\'s language — without inventing a single experience.\n\n#JobSearchTools #CareerAI #CVTips'}
+};
+function renderCopy(){
+  Object.keys(COPY).forEach(function(k){
+    var el=document.getElementById('copy-'+k);
+    if(el) el.textContent=COPY[k][LANG]||COPY[k].en;
+  });
+}
+document.querySelectorAll('#copyTabs button').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('#copyTabs button').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on');
+    document.querySelectorAll('.copy-view').forEach(function(v){v.classList.remove('on')});
+    document.getElementById('copy-'+b.getAttribute('data-copy')).classList.add('on');
+  });
+});
+
+/* =================== LAUNCH STORY (3-slide visual short) =================== */
+var STORY = [
+  {img:'1', k:{zh:'01 · 问题',en:'01 · THE PROBLEM'},
+   t:{zh:'投得多，不等于投得准',en:'More applications ≠ better applications'},
+   d:{zh:'求职最耗人的，不是投简历，而是不知道自己适合什么、岗位到底要什么。Pathfinder AI 从这两头同时入手。',en:'The exhausting part of job hunting isn\'t sending CVs — it\'s not knowing what fits you or what a role truly wants. Pathfinder AI works on both ends.'}},
+  {img:'2', k:{zh:'02 · 方法',en:'02 · THE METHOD'},
+   t:{zh:'让每一份简历，只对着一个岗位说话',en:'One CV that speaks to exactly one role'},
+   d:{zh:'读 JD，分清硬要求与加分项；再逐条比对你的真实经历，把有证据的匹配放到最前，缺口如实标注——不夸大，不虚构。',en:'Decode the JD into must-haves and nice-to-haves; map your real experience line by line — lead with evidence-backed matches, flag gaps honestly. No exaggeration, no invention.'}},
+  {img:'3', k:{zh:'03 · 结果',en:'03 · THE OUTCOME'},
+   t:{zh:'从"我大概够格"到"我能证明"',en:'From "maybe I qualify" to "I can prove it"'},
+   d:{zh:'简历有据可依，面试也能对答有章法。求职不再靠碰运气，而是一步步把真实的自己讲清楚。',en:'With an evidence-backed CV, interviews become structured too. Job search stops being guesswork and becomes a clear way to present your real self.'}}
+];
+var storyIdx=0, storyShown=false;
+function renderStory(){
+  var s=STORY[storyIdx], L=cur();
+  var storyImg=document.getElementById('storyImg');
+  storyImg.onerror=function(){storyImg.style.display='none';storyImg.parentElement.classList.add('missing-image');};
+  storyImg.style.display='block'; storyImg.parentElement.classList.remove('missing-image');
+  storyImg.src=IMGS[s.img]||'';
+  document.getElementById('storyKicker').textContent=s.k[L]||s.k.en;
+  document.getElementById('storyTitle').textContent=s.t[L]||s.t.en;
+  document.getElementById('storyDesc').textContent=s.d[L]||s.d.en;
+  var dots='';
+  STORY.forEach(function(_,i){ dots+='<i class="'+(i===storyIdx?'on':'')+'" data-i="'+i+'"></i>'; });
+  document.getElementById('storyDots').innerHTML=dots;
+  document.querySelectorAll('#storyDots i').forEach(function(d){
+    d.addEventListener('click',function(){ storyIdx=+this.getAttribute('data-i'); renderStory(); });
+  });
+  document.getElementById('storyCtaTxt').textContent=(storyIdx===STORY.length-1)?(L==='zh'?'开始使用':'Get started'):(L==='zh'?'下一页':'Next');
+}
+function openStory(){ storyIdx=0; renderStory(); document.getElementById('storyModal').classList.add('on'); storyShown=true; }
+function closeStory(){ document.getElementById('storyModal').classList.remove('on'); }
+function stepStory(n){ storyIdx=(storyIdx+n+STORY.length)%STORY.length; renderStory(); }
+document.getElementById('storySkip').addEventListener('click',closeStory);
+document.getElementById('storyPrev').addEventListener('click',function(){stepStory(-1)});
+document.getElementById('storyNext').addEventListener('click',function(){stepStory(1)});
+document.getElementById('storyCta').addEventListener('click',function(){
+  if(storyIdx===STORY.length-1) closeStory(); else stepStory(1);
+});
+document.getElementById('replayStory').addEventListener('click',openStory);
+document.getElementById('storyModal').addEventListener('click',function(e){ if(e.target===this) closeStory(); });
+/* swipe support */
+var _sx=null;
+var stage=document.querySelector('.story-stage');
+stage.addEventListener('touchstart',function(e){_sx=e.touches[0].clientX},{passive:true});
+stage.addEventListener('touchend',function(e){ if(_sx===null)return; var dx=e.changedTouches[0].clientX-_sx; if(Math.abs(dx)>40) stepStory(dx<0?1:-1); _sx=null; },{passive:true});
+stage.addEventListener('mousedown',function(e){_sx=e.clientX});
+stage.addEventListener('mouseup',function(e){ if(_sx===null)return; var dx=e.clientX-_sx; if(Math.abs(dx)>40) stepStory(dx<0?1:-1); _sx=null; });
+
+/* =================== INIT =================== */
+document.querySelectorAll('img[data-img]').forEach(function(im){ im.src=IMGS[im.getAttribute('data-img')]||''; });
+renderCopy();
+go('overview');
+
+</script>
+</body></html>
